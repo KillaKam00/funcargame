@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -45,15 +45,18 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      touch-action: none;
     }
 
     html, body {
+      position: fixed;
+      inset: 0;
       width: 100vw;
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      touch-action: manipulation;
+      touch-action: none;
       background-color: #1C1B19;
       color: var(--black);
       font-family: var(--font-sans);
@@ -1301,9 +1304,56 @@
       window.addEventListener('pointerdown', unlockAudio, { once: true });
       window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
 
-      // Both the buttons AND the full screen surface are interactive (clicks bubble cleanly without double-firing)
-      screen1.addEventListener('click', goToScreen2);
-      screen2.addEventListener('click', goToScreen1);
+      /* ========================================================================
+         8. LOCK DOWN ALL ZOOM & PINCH GESTURES (IOS SAFARI + DESKTOP)
+         ======================================================================== */
+      // Block iOS Safari proprietary pinch-zoom gestures
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+      });
+
+      // Block multi-finger pinch & screen drag/rubber-band scrolling
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+      }, { passive: false });
+
+      // Block double-click zoom, trackpad pinch (ctrl+wheel), and keyboard zoom
+      document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('wheel', (e) => {
+        if (e.ctrlKey) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+
+      // Handle touch directly on touchend with preventDefault() to eliminate iOS double-tap zoom
+      let lastTouchEndTime = 0;
+
+      function bindScreenTap(screenEl, handler) {
+        screenEl.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          lastTouchEndTime = Date.now();
+          handler();
+        }, { passive: false });
+
+        screenEl.addEventListener('click', () => {
+          // Ignore synthetic click if already handled by touchend
+          if (Date.now() - lastTouchEndTime < 500) return;
+          handler();
+        });
+      }
+
+      // Both the buttons AND the full screen surface are interactive without triggering zoom
+      bindScreenTap(screen1, goToScreen2);
+      bindScreenTap(screen2, goToScreen1);
     })();
   </script>
 </body>
