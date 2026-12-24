@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Eames Cards" />
+  <title>Eames House of Cards — iPhone 16</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=DM+Sans:wght@500;700;800&family=Noto+Sans+SC:wght@500;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. EAMES DESIGN TOKENS & BASE RESET
+       ========================================================================== */
+    :root {
+      --paper: #F2EFE9;
+      --kraft: #8E846F;
+      --vermilion: #C93B2B;
+      --orange: #E85226;
+      --cobalt: #2364A5;
+      --cyan: #0099D8;
+      --ochre: #E3C83B;
+      --burgundy: #4D2430;
+      --magenta: #D13478;
+      --emerald: #2E6B4E;
+      --black: #141414;
+
+      --font-serif: 'Bodoni Moda', Georgia, serif;
+      --font-sans: 'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      --font-zh-serif: 'Noto Serif SC', 'Songti SC', serif;
+      --font-zh-sans: 'Noto Sans SC', 'PingFang SC', sans-serif;
+
+      /* iPhone 16 Safe Area Insets (overridden by env() on real iOS devices) */
+      --safe-top: 59px;
+      --safe-bottom: 34px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #1C1B19;
+      color: var(--black);
+      font-family: var(--font-sans);
+    }
+
+    /* ==========================================================================
+       2. IPHONE 16 DEVICE FRAME (DESKTOP) & FULL-BLEED (MOBILE)
+       ========================================================================== */
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .iphone-frame {
+      position: relative;
+      width: 393px;
+      height: 852px;
+      border-radius: 55px;
+      background-color: var(--paper);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow:
+        0 0 0 11px #141414,
+        0 0 0 13px #3A3835,
+        0 28px 70px rgba(0, 0, 0, 0.55);
+      transform-origin: center center;
+    }
+
+    /* Non-interactive Dynamic Island pill & Home Indicator for desktop preview */
+    .dynamic-island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 35px;
+      background-color: #0B0B0B;
+      border-radius: 20px;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      background-color: rgba(20, 20, 20, 0.28);
+      border-radius: 999px;
+      z-index: 60;
+      pointer-events: none;
+      transition: background-color 0.25s ease;
+    }
+
+    .home-indicator.is-light {
+      background-color: rgba(242, 239, 233, 0.45);
+    }
+
+    /* Actual mobile screens: 100vw x 100dvh full-bleed with zero bezel */
+    @media (max-width: 500px) {
+      :root {
+        --safe-top: env(safe-area-inset-top, 59px);
+        --safe-bottom: env(safe-area-inset-bottom, 34px);
+      }
+
+      html, body {
+        background-color: var(--paper);
+      }
+
+      .iphone-frame {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none !important;
+      }
+
+      .dynamic-island,
+      .home-indicator {
+        display: none;
+      }
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .screen.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .screen.is-active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* ==========================================================================
+       3. AUTHENTIC EAMES 6-SLIT INTERLOCKING EDGE NOTCHES (VIEWPORT EDGES)
+       ========================================================================== */
+    .slit {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      background-color: var(--slit-color, rgba(20, 20, 20, 0.28));
+    }
+
+    /* Two slits along top edge (~22% & ~78% symmetrically flanking Dynamic Island) */
+    .slit-t1 { top: 0; left: 22%; width: 5px; height: 22px; border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+    .slit-t2 { top: 0; right: 22%; width: 5px; height: 22px; border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+
+    /* Two slits along bottom edge (~22% & ~78%) */
+    .slit-b1 { bottom: 0; left: 22%; width: 5px; height: 22px; border-top-left-radius: 2px; border-top-right-radius: 2px; }
+    .slit-b2 { bottom: 0; right: 22%; width: 5px; height: 22px; border-top-left-radius: 2px; border-top-right-radius: 2px; }
+
+    /* One centered slit on left & right edges */
+    .slit-l { left: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 5px; border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+    .slit-r { right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 5px; border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
+
+    /* ==========================================================================
+       4. SCREEN 1 — FULL-BLEED PAPER GRID + GIANT SOLID COLOUR BUTTON
+       ========================================================================== */
+    #screen-1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(20, 20, 20, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 20, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+      background-position: center center;
+      --slit-color: rgba(20, 20, 20, 0.22);
+    }
+
+    /* Subtle hairline construction crosshair */
+    .s1-crosshair {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .s1-crosshair::before,
+    .s1-crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(20, 20, 20, 0.1);
+    }
+    .s1-crosshair::before {
+      top: 50%;
+      left: 6%;
+      right: 6%;
+      height: 1px;
+    }
+    .s1-crosshair::after {
+      left: 50%;
+      top: 6%;
+      bottom: 6%;
+      width: 1px;
+    }
+
+    /* Pure, flat solid colour giant circular button */
+    .giant-btn {
+      position: relative;
+      z-index: 10;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      background-color: var(--vermilion);
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.25s ease;
+    }
+
+    .giant-btn:active,
+    .giant-btn.is-pressed {
+      transform: scale(0.94);
+    }
+
+    /* ==========================================================================
+       5. SCREEN 2 — FULL-BLEED EDGE-TO-EDGE CARD + SOLID RETURN BUTTON OVERLAY
+       ========================================================================== */
+    #screen-2 {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .card-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Full-bleed card surface (100% width & height, zero margins/padding) */
+    .card-surface {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Full-height centered stage aligned directly with the left & right horizontal slits (50%) */
+    .card-upper {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 28px;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    /* Lower 25% (1/4 of screen, above 34px Home Indicator safe area) */
+    .return-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 25%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: var(--safe-bottom);
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* Pure, flat solid colour circular return button overlaid directly on card */
+    .return-btn {
+      pointer-events: auto;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      background-color: var(--vermilion);
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.25s ease;
+    }
+
+    .return-btn:active,
+    .return-btn.is-pressed {
+      transform: scale(0.92);
+    }
+
+    /* ==========================================================================
+       6. EAMES CARD SURFACE THEMES
+       ========================================================================== */
+    .theme-blueprint {
+      background-color: var(--cobalt);
+      background-image:
+        linear-gradient(to right, rgba(242, 239, 233, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 239, 233, 0.16) 1px, transparent 1px);
+      background-size: 28px 28px;
+      --slit-color: rgba(242, 239, 233, 0.85);
+    }
+
+    .theme-ochre-grid {
+      background-color: var(--ochre);
+      background-image:
+        linear-gradient(to right, rgba(20, 20, 20, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 20, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+      --slit-color: rgba(20, 20, 20, 0.36);
+    }
+
+    .theme-paper {
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(rgba(20, 20, 20, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+      --slit-color: rgba(20, 20, 20, 0.28);
+    }
+
+    .theme-kraft {
+      background-color: var(--kraft);
+      background-image:
+        linear-gradient(to right, rgba(242, 239, 233, 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 239, 233, 0.1) 1px, transparent 1px);
+      background-size: 36px 36px;
+      --slit-color: rgba(242, 239, 233, 0.72);
+    }
+
+    .theme-vermilion {
+      background-color: var(--vermilion);
+      --slit-color: rgba(242, 239, 233, 0.82);
+    }
+
+    .theme-burgundy {
+      background-color: var(--burgundy);
+      background-image:
+        linear-gradient(to right, rgba(242, 239, 233, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 239, 233, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+      --slit-color: rgba(242, 239, 233, 0.72);
+    }
+
+    .theme-emerald {
+      background-color: var(--emerald);
+      background-image:
+        radial-gradient(rgba(242, 239, 233, 0.16) 1px, transparent 1px);
+      background-size: 26px 26px;
+      --slit-color: rgba(242, 239, 233, 0.78);
+    }
+
+    .theme-black {
+      background-color: var(--black);
+      background-image:
+        linear-gradient(to right, rgba(242, 239, 233, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 239, 233, 0.09) 1px, transparent 1px);
+      background-size: 32px 32px;
+      --slit-color: rgba(242, 239, 233, 0.7);
+    }
+
+    /* ==========================================================================
+       7. TYPOGRAPHY & GEOMETRIC SHAPE STYLING
+       ========================================================================== */
+    .card-glyph {
+      position: relative;
+      z-index: 2;
+      line-height: 1;
+      text-align: center;
+      animation: heroPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card-glyph.is-number {
+      font-size: 225px;
+      letter-spacing: -0.04em;
+      padding-top: 0.06em;
+    }
+
+    .card-glyph.is-number.is-single {
+      font-size: 265px;
+      letter-spacing: -0.03em;
+    }
+
+    .card-glyph.is-number.is-triple {
+      font-size: 162px;
+      letter-spacing: -0.04em;
+    }
+
+    .card-glyph.is-letter {
+      font-size: 265px;
+      padding-top: 0.06em;
+    }
+
+    .card-glyph.is-chinese {
+      font-size: 255px;
+    }
+
+    .font-serif {
+      font-family: var(--font-serif);
+      font-weight: 800;
+    }
+
+    .font-sans {
+      font-family: var(--font-sans);
+      font-weight: 800;
+    }
+
+    .font-zh-serif {
+      font-family: var(--font-zh-serif);
+      font-weight: 900;
+    }
+
+    .font-zh-sans {
+      font-family: var(--font-zh-sans);
+      font-weight: 900;
+    }
+
+    .shape-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(330px, 84vw, 44vh);
+      height: min(330px, 84vw, 44vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: heroPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .shape-wrap svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    @keyframes heroPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.86);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="iphone-frame" id="iphone-frame">
+      <!-- Desktop preview hardware chrome (auto-hidden on mobile devices) -->
+      <div class="dynamic-island" aria-hidden="true"></div>
+      <div class="home-indicator" id="home-indicator" aria-hidden="true"></div>
+
+      <main class="app-shell">
+        <!-- ================================================================
+             SCREEN 1: FULL-BLEED EAMES PAPER GRID + GIANT SOLID BUTTON
+             ================================================================ -->
+        <section id="screen-1" class="screen is-active" aria-label="Start Screen">
+          <div class="s1-crosshair" aria-hidden="true"></div>
+
+          <!-- Authentic 6-slit Eames edge notches -->
+          <span class="slit slit-t1" aria-hidden="true"></span>
+          <span class="slit slit-t2" aria-hidden="true"></span>
+          <span class="slit slit-b1" aria-hidden="true"></span>
+          <span class="slit slit-b2" aria-hidden="true"></span>
+          <span class="slit slit-l" aria-hidden="true"></span>
+          <span class="slit slit-r" aria-hidden="true"></span>
+
+          <button
+            id="giant-btn"
+            class="giant-btn"
+            type="button"
+            aria-label="Reveal a new card"
+          ></button>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 2: FULL-BLEED CARD + SOLID RETURN BUTTON OVERLAY
+             ================================================================ -->
+        <section id="screen-2" class="screen is-hidden" aria-label="Card Display">
+          <div id="card-mount" class="card-mount"></div>
+
+          <div class="return-overlay">
+            <button
+              id="return-btn"
+              class="return-btn"
+              type="button"
+              aria-label="Back to start"
+            ></button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. IPHONE 16 DESKTOP FRAME AUTO-SCALING
+         ======================================================================== */
+      const iphoneFrame = document.getElementById('iphone-frame');
+      const homeIndicator = document.getElementById('home-indicator');
+
+      function scalePhoneFrame() {
+        if (!iphoneFrame) return;
+        if (window.innerWidth <= 500) {
+          iphoneFrame.style.transform = '';
+          return;
+        }
+        const pad = 36;
+        const availW = Math.max(200, window.innerWidth - pad);
+        const availH = Math.max(300, window.innerHeight - pad);
+        const scale = Math.min(1, availW / 393, availH / 852);
+        iphoneFrame.style.transform = `scale(${scale})`;
+      }
+
+      scalePhoneFrame();
+      window.addEventListener('resize', scalePhoneFrame);
+
+      /* ========================================================================
+         2. EAMES PALETTE & GEOMETRIC SHAPE LIBRARIES (2D & 3D)
+         ======================================================================== */
+      const PALETTE = {
+        paper: '#F2EFE9',
+        kraft: '#8E846F',
+        vermilion: '#C93B2B',
+        orange: '#E85226',
+        cobalt: '#2364A5',
+        cyan: '#0099D8',
+        ochre: '#E3C83B',
+        burgundy: '#4D2430',
+        magenta: '#D13478',
+        emerald: '#2E6B4E',
+        black: '#141414'
+      };
+
+      const GIANT_BTN_COLORS = [
+        PALETTE.vermilion,
+        PALETTE.cobalt,
+        PALETTE.ochre,
+        PALETTE.emerald,
+        PALETTE.orange,
+        PALETTE.magenta,
+        PALETTE.black
+      ];
+
+      // Basic 2D Shapes (clean modernist SVG with fine Eames construction hairlines)
+      const SHAPES_2D = [
+        {
+          name: 'Circle',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Circle">
+              <line x1="100" y1="10" x2="100" y2="190" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <line x1="10" y1="100" x2="190" y2="100" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <circle cx="100" cy="100" r="72" fill="${c1}" stroke="${stroke}" stroke-width="2.5"/>
+              <circle cx="100" cy="100" r="24" fill="${c2}" stroke="${stroke}" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          name: 'Square',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Square">
+              <line x1="18" y1="18" x2="182" y2="182" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <line x1="182" y1="18" x2="18" y2="182" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <rect x="34" y="34" width="132" height="132" fill="${c1}" stroke="${stroke}" stroke-width="2.5"/>
+              <rect x="74" y="74" width="52" height="52" fill="${c2}" stroke="${stroke}" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          name: 'Triangle',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Triangle">
+              <line x1="100" y1="12" x2="100" y2="188" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <polygon points="100,24 176,166 24,166" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,82 134,146 66,146" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Diamond',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Diamond">
+              <line x1="100" y1="10" x2="100" y2="190" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <line x1="10" y1="100" x2="190" y2="100" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <polygon points="100,20 172,100 100,180 28,100" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,58 134,100 100,142 66,100" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Star',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Star">
+              <polygon points="100,20 123,72 178,76 135,112 148,168 100,138 52,168 65,112 22,76 77,72" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="100" cy="103" r="20" fill="${c2}" stroke="${stroke}" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          name: 'Hexagon',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Hexagon">
+              <polygon points="100,22 168,61 168,139 100,178 32,139 32,61" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,58 136,79 136,121 100,142 64,121 64,79" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Arch',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Arch">
+              <path d="M 36,172 L 36,92 A 64,64 0 0,1 164,92 L 164,172 Z" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M 70,172 L 70,104 A 30,30 0 0,1 130,104 L 130,172 Z" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Rings',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Rings">
+              <line x1="12" y1="100" x2="188" y2="100" stroke="${stroke}" stroke-width="0.8" opacity="0.25"/>
+              <circle cx="74" cy="100" r="52" fill="none" stroke="${c1}" stroke-width="22"/>
+              <circle cx="126" cy="100" r="52" fill="none" stroke="${c2}" stroke-width="22" opacity="0.9"/>
+              <circle cx="74" cy="100" r="63" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+              <circle cx="126" cy="100" r="63" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+            </svg>`
+        },
+        {
+          name: 'Plus',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Plus">
+              <path d="M 76,26 H 124 V 76 H 174 V 124 H 124 V 174 H 76 V 124 H 26 V 76 H 76 Z" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="76" y="76" width="48" height="48" fill="${c2}" stroke="${stroke}" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          name: 'Half Circle',
+          render: (c1, c2, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Half Circle">
+              <line x1="16" y1="132" x2="184" y2="132" stroke="${stroke}" stroke-width="1.2" opacity="0.35"/>
+              <path d="M 26,132 A 74,74 0 0,1 174,132 Z" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M 62,132 A 38,38 0 0,1 138,132 Z" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            </svg>`
+        }
+      ];
+
+      // Basic 3D Shapes (Eames faceted / isometric modernist solids)
+      const SHAPES_3D = [
+        {
+          name: 'Cube',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Cube">
+              <polygon points="100,26 168,64 100,102 32,64" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="32,64 100,102 100,176 32,138" fill="${c2}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="168,64 100,102 100,176 168,138" fill="${c3}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Sphere',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Sphere">
+              <circle cx="100" cy="100" r="72" fill="${c1}" stroke="${stroke}" stroke-width="2.5"/>
+              <ellipse cx="100" cy="100" rx="72" ry="26" fill="none" stroke="${stroke}" stroke-width="1.8" opacity="0.75"/>
+              <ellipse cx="100" cy="100" rx="30" ry="72" fill="none" stroke="${stroke}" stroke-width="1.8" opacity="0.75"/>
+              <circle cx="76" cy="70" r="18" fill="${c2}" opacity="0.85"/>
+              <circle cx="70" cy="64" r="6" fill="${c3}"/>
+            </svg>`
+        },
+        {
+          name: 'Cylinder',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Cylinder">
+              <path d="M 44,54 L 44,148 A 56,22 0 0,0 156,148 L 156,54 Z" fill="${c2}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M 100,76 L 100,170 A 56,22 0 0,0 156,148 L 156,54 A 56,22 0 0,1 100,76 Z" fill="${c3}" opacity="0.55"/>
+              <ellipse cx="100" cy="54" rx="56" ry="22" fill="${c1}" stroke="${stroke}" stroke-width="2.5"/>
+              <path d="M 44,148 A 56,22 0 0,0 156,148" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+            </svg>`
+        },
+        {
+          name: 'Cone',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Cone">
+              <path d="M 100,24 L 38,150 A 62,22 0 0,0 162,150 Z" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M 100,24 L 100,172 A 62,22 0 0,0 162,150 Z" fill="${c2}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+              <ellipse cx="100" cy="150" rx="62" ry="22" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.65"/>
+              <circle cx="100" cy="24" r="3" fill="${c3}"/>
+            </svg>`
+        },
+        {
+          name: 'Pyramid',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Pyramid">
+              <polygon points="100,24 28,144 106,174" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,24 106,174 174,134" fill="${c2}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="28" y1="144" x2="100" y2="112" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.5"/>
+              <line x1="174" y1="134" x2="100" y2="112" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.5"/>
+              <line x1="100" y1="24" x2="100" y2="112" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.5"/>
+            </svg>`
+        },
+        {
+          name: 'Prism',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Prism">
+              <polygon points="32,148 80,54 128,148" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="80,54 148,42 178,128 128,148" fill="${c2}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="32" y1="148" x2="104" y2="128" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.5"/>
+              <line x1="148" y1="42" x2="104" y2="128" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.5"/>
+            </svg>`
+        },
+        {
+          name: 'Octahedron',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Octahedron">
+              <polygon points="100,20 34,100 100,118" fill="${c1}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,20 166,100 100,118" fill="${c2}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,180 34,100 100,118" fill="${c3}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="100,180 166,100 100,118" fill="${c1}" opacity="0.72" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          name: 'Torus',
+          render: (c1, c2, c3, stroke) => `
+            <svg viewBox="0 0 200 200" role="img" aria-label="Torus">
+              <ellipse cx="100" cy="108" rx="74" ry="48" fill="${c1}" stroke="${stroke}" stroke-width="2.5"/>
+              <ellipse cx="100" cy="98" rx="74" ry="44" fill="${c2}" stroke="${stroke}" stroke-width="2.5"/>
+              <ellipse cx="100" cy="100" rx="32" ry="15" fill="${c3}" stroke="${stroke}" stroke-width="2.5"/>
+              <path d="M 68,100 A 32,15 0 0,0 132,100" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+            </svg>`
+        }
+      ];
+
+      /* ========================================================================
+         3. CONTENT POOLS (NUMBERS 1-100, LETTERS A-Z, CHINESE CHARS, CARD THEMES)
+         ======================================================================== */
+      const CHINESE_CHARS = [
+        { char: '一', meaning: 'One' },
+        { char: '二', meaning: 'Two' },
+        { char: '三', meaning: 'Three' },
+        { char: '人', meaning: 'Person' },
+        { char: '大', meaning: 'Big' },
+        { char: '小', meaning: 'Small' },
+        { char: '山', meaning: 'Mountain' },
+        { char: '水', meaning: 'Water' },
+        { char: '火', meaning: 'Fire' },
+        { char: '木', meaning: 'Wood' },
+        { char: '日', meaning: 'Sun' },
+        { char: '月', meaning: 'Moon' },
+        { char: '天', meaning: 'Sky' },
+        { char: '云', meaning: 'Cloud' },
+        { char: '雨', meaning: 'Rain' },
+        { char: '花', meaning: 'Flower' },
+        { char: '星', meaning: 'Star' },
+        { char: '鱼', meaning: 'Fish' },
+        { char: '鸟', meaning: 'Bird' },
+        { char: '手', meaning: 'Hand' },
+        { char: '口', meaning: 'Mouth' },
+        { char: '心', meaning: 'Heart' },
+        { char: '门', meaning: 'Door' },
+        { char: '家', meaning: 'Home' }
+      ];
+
+      const CARD_THEMES = [
+        {
+          id: 'blueprint',
+          className: 'theme-blueprint',
+          isDark: true,
+          bgHex: PALETTE.cobalt,
+          inkPool: [PALETTE.paper, PALETTE.ochre],
+          returnBtnPool: [PALETTE.ochre, PALETTE.vermilion, PALETTE.orange, PALETTE.paper]
+        },
+        {
+          id: 'ochre-grid',
+          className: 'theme-ochre-grid',
+          isDark: false,
+          bgHex: PALETTE.ochre,
+          inkPool: [PALETTE.black, PALETTE.burgundy, PALETTE.cobalt, PALETTE.vermilion],
+          returnBtnPool: [PALETTE.cobalt, PALETTE.vermilion, PALETTE.black, PALETTE.burgundy]
+        },
+        {
+          id: 'paper',
+          className: 'theme-paper',
+          isDark: false,
+          bgHex: PALETTE.paper,
+          inkPool: [PALETTE.black, PALETTE.vermilion, PALETTE.cobalt, PALETTE.emerald, PALETTE.burgundy, PALETTE.orange],
+          returnBtnPool: [PALETTE.vermilion, PALETTE.cobalt, PALETTE.emerald, PALETTE.orange, PALETTE.black]
+        },
+        {
+          id: 'kraft',
+          className: 'theme-kraft',
+          isDark: true,
+          bgHex: PALETTE.kraft,
+          inkPool: [PALETTE.paper, PALETTE.black, PALETTE.ochre],
+          returnBtnPool: [PALETTE.vermilion, PALETTE.cobalt, PALETTE.black, PALETTE.ochre]
+        },
+        {
+          id: 'vermilion',
+          className: 'theme-vermilion',
+          isDark: true,
+          bgHex: PALETTE.vermilion,
+          inkPool: [PALETTE.paper, PALETTE.ochre, PALETTE.black],
+          returnBtnPool: [PALETTE.ochre, PALETTE.cobalt, PALETTE.black, PALETTE.paper]
+        },
+        {
+          id: 'burgundy',
+          className: 'theme-burgundy',
+          isDark: true,
+          bgHex: PALETTE.burgundy,
+          inkPool: [PALETTE.paper, PALETTE.ochre, PALETTE.cyan],
+          returnBtnPool: [PALETTE.ochre, PALETTE.orange, PALETTE.cyan, PALETTE.paper]
+        },
+        {
+          id: 'emerald',
+          className: 'theme-emerald',
+          isDark: true,
+          bgHex: PALETTE.emerald,
+          inkPool: [PALETTE.paper, PALETTE.ochre],
+          returnBtnPool: [PALETTE.ochre, PALETTE.vermilion, PALETTE.orange, PALETTE.paper]
+        },
+        {
+          id: 'black',
+          className: 'theme-black',
+          isDark: true,
+          bgHex: PALETTE.black,
+          inkPool: [PALETTE.paper, PALETTE.ochre, PALETTE.vermilion, PALETTE.cyan, PALETTE.orange],
+          returnBtnPool: [PALETTE.ochre, PALETTE.vermilion, PALETTE.cyan, PALETTE.orange, PALETTE.magenta]
+        }
+      ];
+
+      const SHAPE_FILL_POOL = [
+        PALETTE.vermilion,
+        PALETTE.orange,
+        PALETTE.cobalt,
+        PALETTE.cyan,
+        PALETTE.ochre,
+        PALETTE.magenta,
+        PALETTE.emerald,
+        PALETTE.burgundy
+      ];
+
+      /* ========================================================================
+         4. WEB AUDIO API (GENTLE DING) & WEB SPEECH API (VOICE NARRATION)
+         ======================================================================== */
+      let audioCtx = null;
+
+      function unlockAudio() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSmallDing(freqHz) {
+        try {
+          const ctx = unlockAudio();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+
+          // Fundamental bell tone
+          const osc1 = ctx.createOscillator();
+          const gain1 = ctx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freqHz, now);
+
+          gain1.gain.setValueAtTime(0.0001, now);
+          gain1.gain.linearRampToValueAtTime(0.20, now + 0.008);
+          gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+
+          // Soft 2x harmonic shimmer
+          const osc2 = ctx.createOscillator();
+          const gain2 = ctx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freqHz * 2, now);
+
+          gain2.gain.setValueAtTime(0.0001, now);
+          gain2.gain.linearRampToValueAtTime(0.045, now + 0.006);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+          osc1.connect(gain1);
+          gain1.connect(ctx.destination);
+
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.52);
+          osc2.stop(now + 0.28);
+        } catch (err) {
+          // Ignore if audio is restricted
+        }
+      }
+
+      // Voice narration engine (clear, toddler-friendly pacing for iOS & desktop)
+      let availableVoices = [];
+
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          availableVoices = window.speechSynthesis.getVoices() || [];
+        } catch (err) {
+          availableVoices = [];
+        }
+      }
+
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      // Rank available voices so neural, premium, and enhanced human voices win over compact/robotic ones
+      function scoreVoice(voice, langPrefix) {
+        const name = (voice.name || '').toLowerCase();
+        const lang = (voice.lang || '').toLowerCase();
+        let score = 0;
+
+        // Strong preference for neural, Siri, Premium, and Enhanced voices
+        if (/(premium|natural|neural|siri)/i.test(name)) score += 120;
+        if (/enhanced/i.test(name)) score += 95;
+        if (/google/i.test(name)) score += 80;
+
+        // Warm, modern English & Mandarin voices across iOS, macOS, Edge, and Chrome
+        if (/(ava|zoe|nicky|allison|noelle|aria|jenny|emma|brian|aaron|evan|xiaoxiao|xiaoyi|yunxi|yu-shu|lili)/i.test(name)) {
+          score += 65;
+        } else if (/(samantha|karen|moira|tessa|daniel|tingting|meijia)/i.test(name)) {
+          score += 30;
+        }
+
+        // Prefer clear standard dialects (US/CA/GB English, Simplified Mandarin)
+        if (langPrefix === 'en' && /^(en-us|en-ca|en-gb)/.test(lang)) score += 15;
+        if (langPrefix === 'zh') {
+          if (/^(zh-cn|cmn-hans)/.test(lang)) score += 25;
+          else if (/^(zh-tw|cmn-hant)/.test(lang)) score += 15;
+          else if (/zh-hk/.test(lang)) score -= 25; // Avoid Cantonese for Mandarin characters
+        }
+
+        // Strongly penalize novelty, compact, and robotic legacy voices
+        if (/(compact|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|zira|david)/i.test(name)) {
+          score -= 150;
+        }
+
+        return score;
+      }
+
+      function pickVoice(langPrefix) {
+        if (!availableVoices.length) loadVoices();
+        const prefix = langPrefix.toLowerCase();
+        const matches = availableVoices.filter(
+          (v) => v.lang && v.lang.toLowerCase().startsWith(prefix)
+        );
+        if (!matches.length) return null;
+
+        return matches
+          .slice()
+          .sort((a, b) => scoreVoice(b, prefix) - scoreVoice(a, prefix))[0];
+      }
+
+      function stopSpeech() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch (err) {
+          // Ignore if speech API is unavailable
+        }
+      }
+
+      function buildUtterance(text, lang, rate) {
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = pickVoice(lang.slice(0, 2));
+        if (voice) {
+          utter.voice = voice;
+          // Match the selected voice's native locale to prevent robotic fallback
+          utter.lang = voice.lang || lang;
+        } else {
+          utter.lang = lang;
+        }
+        utter.rate = rate;
+        utter.pitch = 1.0; // Keep native pitch to eliminate metallic DSP artifacts
+        utter.volume = 1;
+        return utter;
+      }
+
+      function speakItem(item) {
+        if (!item || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+
+          if (item.category === 'letter-zh') {
+            // Speak the Mandarin character first, followed by its English meaning
+            const zhUtter = buildUtterance(item.value, 'zh-CN', 0.90);
+            const enUtter = buildUtterance(item.meaning, 'en-US', 0.94);
+            window.speechSynthesis.speak(zhUtter);
+            window.speechSynthesis.speak(enUtter);
+          } else {
+            const enUtter = buildUtterance(item.spoken, 'en-US', 0.94);
+            window.speechSynthesis.speak(enUtter);
+          }
+        } catch (err) {
+          // Ignore if speech synthesis is blocked
+        }
+      }
+
+      /* ========================================================================
+         5. RANDOMIZATION HELPERS (NO BACK-TO-BACK REPEATS)
+         ======================================================================== */
+      let lastItemKey = null;
+      let lastThemeIdx = -1;
+      let giantColorIdx = 0; // Start on Vermilion (#C93B2B)
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickDistinctColors(count, exclude = []) {
+        const pool = SHAPE_FILL_POOL.filter((c) => !exclude.includes(c));
+        const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+        return shuffled.slice(0, count);
+      }
+
+      function nextCardTheme() {
+        let idx = Math.floor(Math.random() * CARD_THEMES.length);
+        if (idx === lastThemeIdx) {
+          idx = (idx + 1) % CARD_THEMES.length;
+        }
+        lastThemeIdx = idx;
+        return CARD_THEMES[idx];
+      }
+
+      function nextGiantButtonColor() {
+        giantColorIdx = (giantColorIdx + 1) % GIANT_BTN_COLORS.length;
+        return GIANT_BTN_COLORS[giantColorIdx];
+      }
+
+      function generateItem() {
+        let item = null;
+        let attempts = 0;
+
+        while (attempts < 10) {
+          attempts++;
+          const roll = Math.random();
+
+          if (roll < 1 / 3) {
+            const num = Math.floor(Math.random() * 100) + 1;
+            item = { key: `num-${num}`, category: 'number', value: String(num), spoken: String(num) };
+          } else if (roll < 2 / 3) {
+            if (Math.random() < 0.5) {
+              const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+              item = { key: `en-${letter}`, category: 'letter-en', value: letter, spoken: `Letter ${letter}` };
+            } else {
+              const zh = pickRandom(CHINESE_CHARS);
+              item = { key: `zh-${zh.char}`, category: 'letter-zh', value: zh.char, meaning: zh.meaning };
+            }
+          } else {
+            if (Math.random() < 0.5) {
+              const shape = pickRandom(SHAPES_2D);
+              item = { key: `2d-${shape.name}`, category: 'shape-2d', shape, spoken: shape.name };
+            } else {
+              const shape = pickRandom(SHAPES_3D);
+              item = { key: `3d-${shape.name}`, category: 'shape-3d', shape, spoken: shape.name };
+            }
+          }
+
+          if (item.key !== lastItemKey) break;
+        }
+
+        lastItemKey = item.key;
+        return item;
+      }
+
+      /* ========================================================================
+         6. RENDERING FULL-BLEED CARDS (NO TEXT CAPTIONS — VOICE ONLY)
+         ======================================================================== */
+      function renderCard(item, theme) {
+        const inkColor = pickRandom(theme.inkPool);
+        const strokeColor = theme.isDark ? PALETTE.paper : PALETTE.black;
+        let innerHTML = '';
+
+        if (item.category === 'number') {
+          const fontClass = Math.random() < 0.5 ? 'font-serif' : 'font-sans';
+          const sizeClass = item.value.length === 1
+            ? 'is-single'
+            : (item.value.length >= 3 ? 'is-triple' : '');
+          innerHTML = `
+            <div class="card-glyph is-number ${sizeClass} ${fontClass}" style="color: ${inkColor};">
+              ${item.value}
+            </div>
+          `;
+        } else if (item.category === 'letter-en') {
+          const fontClass = Math.random() < 0.5 ? 'font-serif' : 'font-sans';
+          innerHTML = `
+            <div class="card-glyph is-letter ${fontClass}" style="color: ${inkColor};">
+              ${item.value}
+            </div>
+          `;
+        } else if (item.category === 'letter-zh') {
+          const fontClass = Math.random() < 0.5 ? 'font-zh-serif' : 'font-zh-sans';
+          innerHTML = `
+            <div class="card-glyph is-chinese ${fontClass}" style="color: ${inkColor};">
+              ${item.value}
+            </div>
+          `;
+        } else if (item.category === 'shape-2d') {
+          const [c1, c2] = pickDistinctColors(2, [theme.bgHex]);
+          innerHTML = `
+            <div class="shape-wrap">
+              ${item.shape.render(c1, c2, strokeColor)}
+            </div>
+          `;
+        } else if (item.category === 'shape-3d') {
+          const [c1, c2, c3] = pickDistinctColors(3, [theme.bgHex]);
+          innerHTML = `
+            <div class="shape-wrap">
+              ${item.shape.render(c1, c2, c3, strokeColor)}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="card-surface ${theme.className}">
+            <span class="slit slit-t1" aria-hidden="true"></span>
+            <span class="slit slit-t2" aria-hidden="true"></span>
+            <span class="slit slit-b1" aria-hidden="true"></span>
+            <span class="slit slit-b2" aria-hidden="true"></span>
+            <span class="slit slit-l" aria-hidden="true"></span>
+            <span class="slit slit-r" aria-hidden="true"></span>
+
+            <div class="card-upper">
+              ${innerHTML}
+            </div>
+          </div>
+        `;
+      }
+
+      /* ========================================================================
+         7. SCREEN NAVIGATION & TODDLER-PROOF GUARD
+         ======================================================================== */
+      const screen1 = document.getElementById('screen-1');
+      const screen2 = document.getElementById('screen-2');
+      const giantBtn = document.getElementById('giant-btn');
+      const returnBtn = document.getElementById('return-btn');
+      const cardMount = document.getElementById('card-mount');
+
+      let isTransitioning = false;
+      let currentItem = null;
+      const GUARD_MS = 280;
+
+      // Initialize Screen 1 giant button to solid Vermilion
+      giantBtn.style.backgroundColor = GIANT_BTN_COLORS[giantColorIdx];
+
+      function goToScreen2() {
+        if (isTransitioning || !screen1.classList.contains('is-active')) return;
+        isTransitioning = true;
+
+        giantBtn.classList.add('is-pressed');
+        playSmallDing(1046.5); // Crisp C6 bell ding
+
+        const theme = nextCardTheme();
+        const item = generateItem();
+        currentItem = item;
+
+        // Mount full-bleed card and set high-contrast solid return button color
+        cardMount.innerHTML = renderCard(item, theme);
+        returnBtn.style.backgroundColor = pickRandom(theme.returnBtnPool);
+        homeIndicator.classList.toggle('is-light', theme.isDark);
+
+        // Trigger voice synchronously within the user tap so iOS Safari permits playback
+        speakItem(item);
+
+        setTimeout(() => {
+          giantBtn.classList.remove('is-pressed');
+          screen1.classList.remove('is-active');
+          screen1.classList.add('is-hidden');
+          screen2.classList.remove('is-hidden');
+          screen2.classList.add('is-active');
+        }, 80);
+
+        setTimeout(() => {
+          isTransitioning = false;
+        }, GUARD_MS);
+      }
+
+      function goToScreen1() {
+        if (isTransitioning || !screen2.classList.contains('is-active')) return;
+        isTransitioning = true;
+
+        returnBtn.classList.add('is-pressed');
+        stopSpeech();
+        playSmallDing(1318.5); // Slightly higher gentle E6 bell ding
+
+        setTimeout(() => {
+          returnBtn.classList.remove('is-pressed');
+          giantBtn.style.backgroundColor = nextGiantButtonColor();
+          homeIndicator.classList.remove('is-light');
+          screen2.classList.remove('is-active');
+          screen2.classList.add('is-hidden');
+          screen1.classList.remove('is-hidden');
+          screen1.classList.add('is-active');
+        }, 80);
+
+        setTimeout(() => {
+          isTransitioning = false;
+        }, GUARD_MS);
+      }
+
+      // Unlock iOS Web Audio on first touch/pointerdown
+      window.addEventListener('pointerdown', unlockAudio, { once: true });
+      window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+
+      giantBtn.addEventListener('click', goToScreen2);
+      returnBtn.addEventListener('click', goToScreen1);
+
+      // Tapping the shape, letter, or number on Screen 2 gently repeats the voice
+      cardMount.addEventListener('click', () => {
+        if (screen2.classList.contains('is-active') && currentItem) {
+          speakItem(currentItem);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
