@@ -19,11 +19,11 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23F2EFE9'/%3E%3Cpath d='M0 45H180M0 90H180M0 135H180M45 0V180M90 0V180M135 0V180' stroke='%23141414' stroke-opacity='0.12' stroke-width='2'/%3E%3Ccircle cx='90' cy='90' r='44' fill='%23C93B2B'/%3E%3C/svg%3E"
   />
 
-  <!-- Google Fonts: High-Contrast Serif (Bodoni Moda), Clean Modernist Sans (Inter), & Chinese Sans -->
+  <!-- Google Fonts: High-Contrast Serif (Bodoni Moda), Modernist Sans (Inter), & Traditional Cantonese Sans (Noto Sans HK) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=Inter:wght@600;800&family=Noto+Sans+SC:wght@700;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=Inter:wght@600;800&family=Noto+Sans+HK:wght@700;900&display=swap"
     rel="stylesheet"
   />
 
@@ -433,7 +433,7 @@
       }
     }
 
-    /* Typography Mix: Clean Modernist Sans & High-Contrast Bodoni Serif */
+    /* Typography Mix: Clean Modernist Sans, High-Contrast Bodoni Serif, & Traditional Cantonese Sans */
     .hero-glyph {
       line-height: 1;
       text-align: center;
@@ -452,7 +452,7 @@
     }
 
     .font-zh {
-      font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      font-family: 'Noto Sans HK', 'Noto Sans TC', 'PingFang HK', 'PingFang TC', 'Hiragino Sans CNS', sans-serif;
       font-weight: 900;
     }
 
@@ -701,11 +701,12 @@
       ];
 
       /* ========================================================================
-         2. CONTENT DECK: NUMBERS 1–100, A–Z, CHINESE CHARACTERS, 2D & 3D SHAPES
+         2. CONTENT DECK: NUMBERS 1–100, A–Z, CANTONESE CHARACTERS, 2D & 3D SHAPES
          ======================================================================== */
       const ENGLISH_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-      const CHINESE_CHARS = [
+      // Traditional Hong Kong Chinese characters for Cantonese pronunciation
+      const CANTONESE_CHARS = [
         { char: '山', meaning: 'Mountain' },
         { char: '水', meaning: 'Water' },
         { char: '火', meaning: 'Fire' },
@@ -715,7 +716,7 @@
         { char: '人', meaning: 'Person' },
         { char: '口', meaning: 'Mouth' },
         { char: '手', meaning: 'Hand' },
-        { char: '目', meaning: 'Eye' },
+        { char: '眼', meaning: 'Eye' },
         { char: '心', meaning: 'Heart' },
         { char: '大', meaning: 'Big' },
         { char: '小', meaning: 'Small' },
@@ -723,12 +724,12 @@
         { char: '下', meaning: 'Down' },
         { char: '天', meaning: 'Sky' },
         { char: '花', meaning: 'Flower' },
-        { char: '鸟', meaning: 'Bird' },
-        { char: '鱼', meaning: 'Fish' },
-        { char: '猫', meaning: 'Cat' },
+        { char: '鳥', meaning: 'Bird' },
+        { char: '魚', meaning: 'Fish' },
+        { char: '貓', meaning: 'Cat' },
         { char: '狗', meaning: 'Dog' },
         { char: '星', meaning: 'Star' },
-        { char: '云', meaning: 'Cloud' },
+        { char: '雲', meaning: 'Cloud' },
         { char: '雨', meaning: 'Rain' }
       ];
 
@@ -1033,9 +1034,17 @@
       }
 
       /* ========================================================================
-         6. NATURAL HUMAN VOICE ENGINE (WEB SPEECH API)
+         6. IPHONE-SAFE NATURAL VOICE ENGINE (ENGLISH & CANTONESE)
          ======================================================================== */
       let availableVoices = [];
+      let activeUtterances = []; // Retain strong refs so iOS Safari does not GC mid-speech
+
+      const ROBOTIC_VOICE_REGEX =
+        /(eloquence|super-compact|espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|zira|david|mark)/i;
+
+      function normalizeLang(lang) {
+        return (lang || '').replace(/_/g, '-').toLowerCase();
+      }
 
       function loadVoices() {
         try {
@@ -1053,71 +1062,90 @@
         window.speechSynthesis.onvoiceschanged = loadVoices;
       }
 
-      // Inspect both voice.name and voice.voiceURI (iOS/macOS hide compact & Eloquence flags in voiceURI)
-      function scoreVoice(voice, langPrefix) {
+      function isCantoneseVoice(voice) {
+        const lang = normalizeLang(voice.lang);
+        const full = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
+        return (
+          lang === 'zh-hk' ||
+          lang.startsWith('zh-hk-') ||
+          lang === 'yue' ||
+          lang.startsWith('yue-') ||
+          /(cantonese|粵語|粤语|sin-?ji|hiugaai|hiumaan|wanlung)/i.test(full)
+        );
+      }
+
+      function scoreVoice(voice, mode) {
         const name = (voice.name || '').toLowerCase();
         const uri = (voice.voiceURI || '').toLowerCase();
         const full = `${name} ${uri}`;
-        const lang = (voice.lang || '').replace(/_/g, '-').toLowerCase();
-        let score = 0;
+        const lang = normalizeLang(voice.lang);
 
-        // Heavily reject Apple Eloquence, novelty, and super-compact robotic voices
-        if (/(eloquence|super-compact|espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|zira|david|mark)/i.test(full)) {
+        // Strictly reject Apple Eloquence, novelty, and legacy robotic voices
+        if (ROBOTIC_VOICE_REGEX.test(full)) {
           return -500;
         }
 
-        // Top tier: Neural, Natural, Premium, Siri, Online Neural voices
-        const isTopTier = /(premium|siri|neural|natural|online)/i.test(full);
-        const isEnhanced = /enhanced/i.test(full);
+        let score = 0;
 
-        if (/(premium|neural|natural|online)/i.test(full)) score += 260;
-        if (/siri/i.test(full)) score += 240;
-        if (isEnhanced) score += 200;
-        if (/google/i.test(full)) score += 150;
+        // Tier 1: Cloud Neural, Natural, & Apple Premium voices
+        if (/(premium|neural|natural|online)/i.test(full)) score += 300;
+        // Tier 2: Apple Enhanced voices
+        if (/enhanced/i.test(full)) score += 240;
+        // Tier 3: Google Chrome cloud voices (Desktop)
+        if (/google/i.test(full)) score += 200;
 
-        // Only penalize legacy compact voices (do not penalize Siri neural voices whose URI ends in _compact)
-        if (/compact/i.test(full) && !isTopTier && !isEnhanced) score -= 120;
+        if (mode === 'en') {
+          // Prefer Apple's cleanest built-in iOS/macOS voices (Samantha is reliably installed on every iPhone)
+          if (/\bsamantha\b/i.test(name)) score += 165;
+          else if (/(ava|zoe|aria|jenny|emma|sonia|libby|allison|noelle|serena|stephanie|clara)/i.test(name)) score += 160;
+          else if (/(karen|moira|daniel|alex|tessa)/i.test(name)) score += 135;
+          else if (/(nicky|aaron)/i.test(name)) score += 115;
 
-        // Prefer warm, lifelike modern voices across iOS, macOS, Chrome, and Edge
-        if (/(ava|zoe|aria|jenny|emma|sonia|libby|allison|noelle|serena|stephanie|clara|nicky|xiaoxiao|xiaoyi|yunxi|yushu|yu-shu|lili)/i.test(name)) {
-          score += 65;
-        } else if (/(samantha|karen|moira|tessa|daniel|oliver|tingting|meijia)/i.test(name)) {
-          score += 35;
-        }
+          // Prefer clear North American / standard English dialects
+          if (lang === 'en-us') score += 25;
+          else if (/^(en-ca|en-gb|en-au)/.test(lang)) score += 15;
+        } else if (mode === 'yue') {
+          // Prioritize native Cantonese voices (Sinji on iPhone/macOS, HiuGaai/HiuMaan on Edge, Google Cantonese on Chrome)
+          if (/(hiugaai|hiumaan|wanlung)/i.test(name)) score += 175;
+          else if (/sin-?ji/i.test(name)) score += 165;
+          else if (/siri/i.test(full)) score += 145;
 
-        // Standard clear dialects
-        if (langPrefix === 'en' && /^(en-us|en-ca|en-gb)/.test(lang)) score += 18;
-        if (langPrefix === 'zh') {
-          if (/^(zh-cn|cmn-hans)/.test(lang)) score += 30;
-          else if (/^(zh-tw|cmn-hant)/.test(lang)) score += 15;
-          else if (/zh-hk/.test(lang)) score -= 40;
+          if (lang === 'zh-hk' || lang.startsWith('yue-hk') || lang === 'yue') score += 30;
+          else if (lang.startsWith('yue-')) score += 20;
         }
 
         return score;
       }
 
-      function pickVoice(langPrefix) {
-        // Refresh voice list lazily so async neural/remote voices are picked up as soon as ready
+      function pickVoice(mode) {
         loadVoices();
-        const prefix = langPrefix.toLowerCase();
-        const matches = availableVoices.filter(
-          (v) => v.lang && v.lang.replace(/_/g, '-').toLowerCase().startsWith(prefix)
-        );
+        if (!availableVoices.length) return null;
+
+        let matches = [];
+        if (mode === 'en') {
+          matches = availableVoices.filter((v) => normalizeLang(v.lang).startsWith('en'));
+        } else if (mode === 'yue') {
+          matches = availableVoices.filter((v) => isCantoneseVoice(v));
+        }
+
         if (!matches.length) return null;
 
-        return matches
+        const ranked = matches
           .slice()
-          .sort((a, b) => scoreVoice(b, prefix) - scoreVoice(a, prefix))[0];
+          .sort((a, b) => scoreVoice(b, mode) - scoreVoice(a, mode));
+
+        // Only assign an explicit voice if it is not on the robotic reject list
+        return scoreVoice(ranked[0], mode) > -100 ? ranked[0] : null;
       }
 
-      function buildUtterance(text, langTag, rate) {
+      function buildUtterance(text, mode, fallbackLang, rate) {
         const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = langTag;
+        utter.lang = fallbackLang;
         utter.rate = rate;
-        utter.pitch = 1.0; // Natural human timbre without pitch distortion
+        utter.pitch = 1.0; // Natural voice timbre without metallic pitch shifting
         utter.volume = 1.0;
 
-        const chosen = pickVoice(langTag.slice(0, 2));
+        const chosen = pickVoice(mode);
         if (chosen) {
           utter.voice = chosen;
           utter.lang = chosen.lang;
@@ -1127,6 +1155,7 @@
 
       function stopSpeech() {
         try {
+          activeUtterances = [];
           if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
             window.speechSynthesis.cancel();
           }
@@ -1136,18 +1165,29 @@
       function speakItem(item) {
         try {
           if (!('speechSynthesis' in window)) return;
-          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-            window.speechSynthesis.cancel();
+          const synth = window.speechSynthesis;
+
+          // Flush any stalled or paused speech state on iOS Safari
+          if (synth.speaking || synth.pending) {
+            synth.cancel();
+          }
+          if (synth.paused) {
+            synth.resume();
           }
 
-          if (item.category === 'letter-zh') {
-            const zhUtter = buildUtterance(item.value, 'zh-CN', 0.95);
-            const enUtter = buildUtterance(item.meaning, 'en-US', 1.0);
-            window.speechSynthesis.speak(zhUtter);
-            window.speechSynthesis.speak(enUtter);
+          activeUtterances = [];
+
+          if (item.category === 'letter-yue') {
+            // Speak Cantonese character first (zh-HK), followed by its English meaning
+            const yueUtter = buildUtterance(item.value, 'yue', 'zh-HK', 0.9);
+            const enUtter = buildUtterance(item.meaning, 'en', 'en-US', 0.94);
+            activeUtterances.push(yueUtter, enUtter);
+            synth.speak(yueUtter);
+            synth.speak(enUtter);
           } else {
-            const enUtter = buildUtterance(item.spoken, 'en-US', 1.0);
-            window.speechSynthesis.speak(enUtter);
+            const enUtter = buildUtterance(item.spoken, 'en', 'en-US', 0.94);
+            activeUtterances.push(enUtter);
+            synth.speak(enUtter);
           }
         } catch (err) {}
       }
@@ -1189,8 +1229,8 @@
       }
 
       function generateCardItem() {
-        // Balanced mix across Numbers, English Letters, Chinese Characters, 2D Shapes, and 3D Shapes
-        const categories = ['number', 'letter-en', 'letter-zh', 'shape-2d', 'shape-3d'];
+        // Balanced mix across Numbers, English Letters, Cantonese Characters, 2D Shapes, and 3D Shapes
+        const categories = ['number', 'letter-en', 'letter-yue', 'shape-2d', 'shape-3d'];
         const category = pickDistinct(categories, lastCategory);
         lastCategory = category;
 
@@ -1223,9 +1263,9 @@
               fontClass: Math.random() < 0.5 ? 'font-serif' : 'font-sans'
             };
             break;
-          } else if (category === 'letter-zh') {
-            const entry = pick(CHINESE_CHARS);
-            const key = `zh-${entry.char}`;
+          } else if (category === 'letter-yue') {
+            const entry = pick(CANTONESE_CHARS);
+            const key = `yue-${entry.char}`;
             if (key === lastKey) continue;
             lastKey = key;
             item = {
@@ -1285,7 +1325,7 @@
           html = `<div class="hero-glyph ${item.fontClass} ${sizeClass}" style="color:${theme.heroColor}">${item.value}</div>`;
         } else if (item.category === 'letter-en') {
           html = `<div class="hero-glyph ${item.fontClass} hero-letter" style="color:${theme.heroColor}">${item.value}</div>`;
-        } else if (item.category === 'letter-zh') {
+        } else if (item.category === 'letter-yue') {
           html = `<div class="hero-glyph font-zh hero-zh" style="color:${theme.heroColor}">${item.value}</div>`;
         } else {
           const svg = item.shape.render(theme.shapePalette, theme.strokeColor);
@@ -1373,17 +1413,8 @@
         e.preventDefault();
       }, { passive: false });
 
-      // Block rapid double-tap zoom bursts without suppressing single-tap native clicks (needed for natural iOS voices)
-      let lastTapTime = 0;
-      document.addEventListener('touchend', (e) => {
-        const now = Date.now();
-        if (now - lastTapTime < 300) {
-          e.preventDefault();
-        }
-        lastTapTime = now;
-      }, { passive: false });
-
       // Block double-click zoom, trackpad pinch (ctrl+wheel), and keyboard zoom
+      // (Double-tap zoom on iOS is disabled natively via touch-action: manipulation without swallowing clicks)
       document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
       document.addEventListener('wheel', (e) => {
         if (e.ctrlKey) e.preventDefault();
@@ -1394,7 +1425,7 @@
         }
       });
 
-      // Use native click events (paired with touch-action: manipulation) so iOS Safari keeps full human voice selection
+      // Use native click events so iOS Safari reliably fires speechSynthesis inside a valid user gesture
       screen1.addEventListener('click', goToScreen2);
       screen2.addEventListener('click', goToScreen1);
     })();
