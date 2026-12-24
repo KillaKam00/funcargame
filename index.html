@@ -200,9 +200,6 @@
        4. SCREEN 1 — FULL-BLEED PAPER GRID + GIANT SOLID COLOUR BUTTON
        ========================================================================== */
     #screen-1 {
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background-color: var(--paper);
       background-image:
         linear-gradient(to right, rgba(20, 20, 20, 0.06) 1px, transparent 1px),
@@ -210,56 +207,36 @@
       background-size: 32px 32px;
       background-position: center center;
       --slit-color: rgba(20, 20, 20, 0.22);
+      cursor: pointer;
     }
 
-    /* Subtle hairline construction crosshair */
-    .s1-crosshair {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .s1-crosshair::before,
-    .s1-crosshair::after {
-      content: '';
-      position: absolute;
-      background: rgba(20, 20, 20, 0.1);
-    }
-    .s1-crosshair::before {
-      top: 50%;
-      left: 6%;
-      right: 6%;
-      height: 1px;
-    }
-    .s1-crosshair::after {
-      left: 50%;
-      top: 6%;
-      bottom: 6%;
-      width: 1px;
-    }
-
-    /* Pure, flat solid colour giant circular button */
+    /* Pure, flat solid colour circular button positioned & sized randomly on Screen 1 */
     .giant-btn {
-      position: relative;
-      z-index: 10;
-      width: 196px;
-      height: 196px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 184px;
+      height: 184px;
       border-radius: 50%;
       border: none;
       outline: none;
       box-shadow: none;
       background-color: var(--vermilion);
       cursor: pointer;
+      pointer-events: auto;
+      z-index: 15;
+      transform: translate(-50%, -50%) scale(1);
       transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
                   background-color 0.25s ease;
     }
 
     .giant-btn:active,
     .giant-btn.is-pressed {
-      transform: scale(0.94);
+      transform: translate(-50%, -50%) scale(0.92);
     }
 
     /* ==========================================================================
-       5. SCREEN 2 — FULL-BLEED EDGE-TO-EDGE CARD + SOLID RETURN BUTTON OVERLAY
+       5. SCREEN 2 — FULL-BLEED CARD + OVERLAID SOLID RETURN BUTTON
        ========================================================================== */
     #screen-2 {
       position: absolute;
@@ -267,6 +244,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      cursor: pointer;
     }
 
     .card-mount {
@@ -276,7 +254,6 @@
       height: 100%;
     }
 
-    /* Full-bleed card surface (100% width & height, zero margins/padding) */
     .card-surface {
       position: relative;
       width: 100%;
@@ -284,19 +261,17 @@
       overflow: hidden;
     }
 
-    /* Full-height centered stage aligned directly with the left & right horizontal slits (50%) */
+    /* Centered dead-on the 50% horizontal axis aligned with left/right edge slits */
     .card-upper {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 0 28px;
-      z-index: 5;
-      cursor: pointer;
+      pointer-events: none;
+      z-index: 2;
     }
 
     /* Lower 25% (1/4 of screen, above 34px Home Indicator safe area) */
@@ -306,11 +281,11 @@
       left: 0;
       width: 100%;
       height: 25%;
+      padding-bottom: var(--safe-bottom);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-bottom: var(--safe-bottom);
-      z-index: 25;
+      z-index: 20;
       pointer-events: none;
     }
 
@@ -500,8 +475,6 @@
              SCREEN 1: FULL-BLEED EAMES PAPER GRID + GIANT SOLID BUTTON
              ================================================================ -->
         <section id="screen-1" class="screen is-active" aria-label="Start Screen">
-          <div class="s1-crosshair" aria-hidden="true"></div>
-
           <!-- Authentic 6-slit Eames edge notches -->
           <span class="slit slit-t1" aria-hidden="true"></span>
           <span class="slit slit-t2" aria-hidden="true"></span>
@@ -929,21 +902,24 @@
           gain2.connect(ctx.destination);
 
           osc1.start(now);
+          osc1.stop(now + 0.5);
           osc2.start(now);
-          osc1.stop(now + 0.52);
-          osc2.stop(now + 0.28);
+          osc2.stop(now + 0.26);
         } catch (err) {
-          // Ignore if audio is restricted
+          // Ignore if Web Audio is unavailable or blocked
         }
       }
 
-      // Voice narration engine (clear, toddler-friendly pacing for iOS & desktop)
+      // Voice narration engine (prioritizes natural, Siri, Premium, Neural, and Enhanced voices)
       let availableVoices = [];
 
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
         try {
-          availableVoices = window.speechSynthesis.getVoices() || [];
+          const list = window.speechSynthesis.getVoices();
+          if (list && list.length) {
+            availableVoices = list;
+          }
         } catch (err) {
           availableVoices = [];
         }
@@ -954,42 +930,48 @@
         window.speechSynthesis.onvoiceschanged = loadVoices;
       }
 
-      // Rank available voices so neural, premium, and enhanced human voices win over compact/robotic ones
+      // Inspect both voice.name and voice.voiceURI (iOS/macOS hide compact & Eloquence flags in voiceURI)
       function scoreVoice(voice, langPrefix) {
         const name = (voice.name || '').toLowerCase();
+        const uri = (voice.voiceURI || '').toLowerCase();
+        const full = `${name} ${uri}`;
         const lang = (voice.lang || '').toLowerCase();
         let score = 0;
 
-        // Strong preference for neural, Siri, Premium, and Enhanced voices
-        if (/(premium|natural|neural|siri)/i.test(name)) score += 120;
-        if (/enhanced/i.test(name)) score += 95;
-        if (/google/i.test(name)) score += 80;
+        // Heavily reject Apple Eloquence, novelty, and super-compact robotic voices
+        if (/(eloquence|super-compact|espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|zira|david|mark)/i.test(full)) {
+          return -500;
+        }
 
-        // Warm, modern English & Mandarin voices across iOS, macOS, Edge, and Chrome
-        if (/(ava|zoe|nicky|allison|noelle|aria|jenny|emma|brian|aaron|evan|xiaoxiao|xiaoyi|yunxi|yu-shu|lili)/i.test(name)) {
+        // Top tier: Neural, Natural, Premium, Siri, Online Neural voices
+        if (/(premium|siri|neural|natural|online)/i.test(full)) score += 220;
+        if (/enhanced/i.test(full)) score += 160;
+        if (/google/i.test(full)) score += 130;
+
+        // Penalize compact fallback variants (still better than Eloquence if nothing else is installed)
+        if (/compact/i.test(full)) score -= 140;
+
+        // Prefer warm, lifelike modern voices across iOS, macOS, Chrome, and Edge
+        if (/(ava|zoe|aria|jenny|emma|sonia|libby|allison|noelle|serena|stephanie|clara|nicky|xiaoxiao|xiaoyi|yunxi|yushu|yu-shu|lili)/i.test(name)) {
           score += 65;
-        } else if (/(samantha|karen|moira|tessa|daniel|tingting|meijia)/i.test(name)) {
-          score += 30;
+        } else if (/(samantha|karen|moira|tessa|daniel|oliver|tingting|meijia)/i.test(name)) {
+          score += 35;
         }
 
-        // Prefer clear standard dialects (US/CA/GB English, Simplified Mandarin)
-        if (langPrefix === 'en' && /^(en-us|en-ca|en-gb)/.test(lang)) score += 15;
+        // Standard clear dialects
+        if (langPrefix === 'en' && /^(en-us|en-ca|en-gb)/.test(lang)) score += 18;
         if (langPrefix === 'zh') {
-          if (/^(zh-cn|cmn-hans)/.test(lang)) score += 25;
+          if (/^(zh-cn|cmn-hans)/.test(lang)) score += 30;
           else if (/^(zh-tw|cmn-hant)/.test(lang)) score += 15;
-          else if (/zh-hk/.test(lang)) score -= 25; // Avoid Cantonese for Mandarin characters
-        }
-
-        // Strongly penalize novelty, compact, and robotic legacy voices
-        if (/(compact|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|zira|david)/i.test(name)) {
-          score -= 150;
+          else if (/zh-hk/.test(lang)) score -= 40;
         }
 
         return score;
       }
 
       function pickVoice(langPrefix) {
-        if (!availableVoices.length) loadVoices();
+        // Refresh voice list lazily so async neural/remote voices are picked up as soon as ready
+        loadVoices();
         const prefix = langPrefix.toLowerCase();
         const matches = availableVoices.filter(
           (v) => v.lang && v.lang.toLowerCase().startsWith(prefix)
@@ -1004,7 +986,9 @@
       function stopSpeech() {
         if (!('speechSynthesis' in window)) return;
         try {
-          window.speechSynthesis.cancel();
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
         } catch (err) {
           // Ignore if speech API is unavailable
         }
@@ -1015,13 +999,12 @@
         const voice = pickVoice(lang.slice(0, 2));
         if (voice) {
           utter.voice = voice;
-          // Match the selected voice's native locale to prevent robotic fallback
           utter.lang = voice.lang || lang;
         } else {
           utter.lang = lang;
         }
         utter.rate = rate;
-        utter.pitch = 1.0; // Keep native pitch to eliminate metallic DSP artifacts
+        utter.pitch = 1.0; // Preserve natural vocal timbre with zero pitch-warp artifacts
         utter.volume = 1;
         return utter;
       }
@@ -1029,16 +1012,18 @@
       function speakItem(item) {
         if (!item || !('speechSynthesis' in window)) return;
         try {
-          window.speechSynthesis.cancel();
+          // Only cancel if actively speaking so iOS Safari does not drop custom voice selection
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
 
           if (item.category === 'letter-zh') {
-            // Speak the Mandarin character first, followed by its English meaning
-            const zhUtter = buildUtterance(item.value, 'zh-CN', 0.90);
-            const enUtter = buildUtterance(item.meaning, 'en-US', 0.94);
+            const zhUtter = buildUtterance(item.value, 'zh-CN', 0.93);
+            const enUtter = buildUtterance(item.meaning, 'en-US', 0.96);
             window.speechSynthesis.speak(zhUtter);
             window.speechSynthesis.speak(enUtter);
           } else {
-            const enUtter = buildUtterance(item.spoken, 'en-US', 0.94);
+            const enUtter = buildUtterance(item.spoken, 'en-US', 0.96);
             window.speechSynthesis.speak(enUtter);
           }
         } catch (err) {
@@ -1190,8 +1175,71 @@
       let currentItem = null;
       const GUARD_MS = 280;
 
-      // Initialize Screen 1 giant button to solid Vermilion
+      // Track last random size & center so every return moves the button noticeably
+      let lastGiantSize = 0;
+      let lastGiantX = 0;
+      let lastGiantY = 0;
+
+      function randomizeGiantButton() {
+        const w = screen1.clientWidth || 393;
+        const h = screen1.clientHeight || 852;
+        const minDim = Math.min(w, h);
+
+        // Varied, toddler-friendly sizes (~106px to ~236px on iPhone 16)
+        const minSize = Math.round(minDim * 0.27);
+        const maxSize = Math.round(minDim * 0.60);
+        let size = minSize + Math.random() * (maxSize - minSize);
+        for (let i = 0; i < 10; i++) {
+          const candidate = minSize + Math.random() * (maxSize - minSize);
+          if (!lastGiantSize || Math.abs(candidate - lastGiantSize) >= 36) {
+            size = candidate;
+            break;
+          }
+        }
+        size = Math.round(size);
+
+        // Safe padding to clear Dynamic Island, Home Indicator, and all 6 edge slits
+        const r = size / 2;
+        const padX = 28;
+        const padTop = 74;
+        const padBottom = 52;
+
+        const minX = Math.min(w / 2, padX + r);
+        const maxX = Math.max(w / 2, w - padX - r);
+        const minY = Math.min(h / 2, padTop + r);
+        const maxY = Math.max(h / 2, h - padBottom - r);
+
+        let cx = minX + Math.random() * (maxX - minX);
+        let cy = minY + Math.random() * (maxY - minY);
+        for (let i = 0; i < 12; i++) {
+          const candX = minX + Math.random() * (maxX - minX);
+          const candY = minY + Math.random() * (maxY - minY);
+          const dist = Math.hypot(candX - lastGiantX, candY - lastGiantY);
+          if (!lastGiantX || dist >= 100) {
+            cx = candX;
+            cy = candY;
+            break;
+          }
+        }
+
+        lastGiantSize = size;
+        lastGiantX = cx;
+        lastGiantY = cy;
+
+        giantBtn.style.width = `${size}px`;
+        giantBtn.style.height = `${size}px`;
+        giantBtn.style.left = `${Math.round(cx)}px`;
+        giantBtn.style.top = `${Math.round(cy)}px`;
+      }
+
+      // Initialize Screen 1 giant button with solid Vermilion and random placement/size
       giantBtn.style.backgroundColor = GIANT_BTN_COLORS[giantColorIdx];
+      randomizeGiantButton();
+      window.addEventListener('resize', () => {
+        if (screen1.classList.contains('is-active')) {
+          randomizeGiantButton();
+        }
+      });
 
       function goToScreen2() {
         if (isTransitioning || !screen1.classList.contains('is-active')) return;
@@ -1236,6 +1284,7 @@
         setTimeout(() => {
           returnBtn.classList.remove('is-pressed');
           giantBtn.style.backgroundColor = nextGiantButtonColor();
+          randomizeGiantButton();
           homeIndicator.classList.remove('is-light');
           screen2.classList.remove('is-active');
           screen2.classList.add('is-hidden');
@@ -1252,15 +1301,9 @@
       window.addEventListener('pointerdown', unlockAudio, { once: true });
       window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
 
-      giantBtn.addEventListener('click', goToScreen2);
-      returnBtn.addEventListener('click', goToScreen1);
-
-      // Tapping the shape, letter, or number on Screen 2 gently repeats the voice
-      cardMount.addEventListener('click', () => {
-        if (screen2.classList.contains('is-active') && currentItem) {
-          speakItem(currentItem);
-        }
-      });
+      // Both the buttons AND the full screen surface are interactive (clicks bubble cleanly without double-firing)
+      screen1.addEventListener('click', goToScreen2);
+      screen2.addEventListener('click', goToScreen1);
     })();
   </script>
 </body>
